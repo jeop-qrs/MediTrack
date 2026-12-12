@@ -1,0 +1,184 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-meditrack}
+      POSTGRES_USER: ${POSTGRES_USER:-meditrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meditrack_local_admin_2026}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-meditrack} -d ${POSTGRES_DB:-meditrack}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 384m
+    networks:
+      - meditrack-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-meditrack_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-meditrack_mq_pass_2026}
+    expose:
+      - "5672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+    networks:
+      - meditrack-net
+
+  patient-service:
+    build:
+      context: .
+      dockerfile: services/patient-service/Dockerfile
+    environment:
+      PORT: "3001"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-meditrack}
+      DB_USER: ${PATIENT_DB_USER:-patient_svc}
+      DB_PASSWORD: ${PATIENT_DB_PASS:-patient_svc_pass_2026}
+      JWT_SECRET: ${JWT_SECRET:-meditrack-poc-super-secret-jwt-key-2026}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "3001"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+    networks:
+      - meditrack-net
+
+  appointment-service:
+    build:
+      context: .
+      dockerfile: services/appointment-service/Dockerfile
+    environment:
+      PORT: "3002"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-meditrack}
+      DB_USER: ${APPOINTMENT_DB_USER:-appointment_svc}
+      DB_PASSWORD: ${APPOINTMENT_DB_PASS:-appointment_svc_pass_2026}
+      PATIENT_SERVICE_URL: http://patient-service:3001
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-meditrack_mq}:${RABBITMQ_PASS:-meditrack_mq_pass_2026}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-meditrack-poc-super-secret-jwt-key-2026}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      patient-service:
+        condition: service_healthy
+    expose:
+      - "3002"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 192m
+    networks:
+      - meditrack-net
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    environment:
+      PORT: "3003"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-meditrack}
+      DB_USER: ${NOTIFICATION_DB_USER:-notification_svc}
+      DB_PASSWORD: ${NOTIFICATION_DB_PASS:-notification_svc_pass_2026}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-meditrack_mq}:${RABBITMQ_PASS:-meditrack_mq_pass_2026}@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    expose:
+      - "3003"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3003/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+    networks:
+      - meditrack-net
+
+  kong:
+    image: kong:3.6
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /etc/kong/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: "off"
+      KONG_MEM_CACHE_SIZE: 32m
+      KONG_NGINX_WORKER_PROCESSES: "1"
+    volumes:
+      - ./kong/kong.yml:/etc/kong/kong.yml:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      patient-service:
+        condition: service_healthy
+      appointment-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+    networks:
+      - meditrack-net
+
+  integration-adapter:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: services/integration-adapter/Dockerfile
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-meditrack}
+      DB_USER: ${INTEGRATION_DB_USER:-integration_svc}
+      DB_PASSWORD: ${INTEGRATION_DB_PASS:-integration_svc_pass_2026}
+      PATIENT_SERVICE_URL: http://patient-service:3001
+      CSV_PATH: /app/legacy-patients.csv
+      EVIDENCE_DIR: /app/evidence
+    volumes:
+      - ./legacy-patients.csv:/app/legacy-patients.csv:ro
+      - ./evidence:/app/evidence
+    depends_on:
+      postgres:
+        condition: service_healthy
+      patient-service:
+        condition: service_healthy
+    mem_limit: 128m
+    networks:
+      - meditrack-net
+
+volumes:
+  pgdata:
+
+networks:
+  meditrack-net:
+    driver: bridge

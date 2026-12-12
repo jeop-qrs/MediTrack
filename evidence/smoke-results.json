@@ -1,0 +1,64 @@
+{
+  "executedAt": "2026-12-12T13:56:08.606Z",
+  "allPassed": true,
+  "results": [
+    {
+      "id": "TC2",
+      "name": "Missing JWT",
+      "expected": 401,
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "id": "TC3",
+      "name": "Invalid JWT signature",
+      "expected": 401,
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "id": "TC4",
+      "name": "RBAC blocks patient role",
+      "expected": 403,
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "TC5",
+      "name": "Valid appointment booking",
+      "expected": 201,
+      "actual": 201,
+      "appointmentId": "a4d52146-885d-4168-9df4-2e2ba20b0ee0",
+      "pass": true
+    },
+    {
+      "id": "TC6",
+      "name": "Idempotency key replay",
+      "expected": 200,
+      "actual": 200,
+      "appointmentId": "a4d52146-885d-4168-9df4-2e2ba20b0ee0",
+      "pass": true
+    },
+    {
+      "id": "TC7",
+      "name": "Slot conflict protection",
+      "expected": 409,
+      "actual": 409,
+      "pass": true
+    },
+    {
+      "id": "TC8",
+      "name": "Transactional outbox published to RabbitMQ",
+      "expected": "published_at populated",
+      "actual": "published_at populated",
+      "pass": true
+    },
+    {
+      "id": "TC9",
+      "name": "Notification consumer simulated SMS",
+      "expected": "SENT|true",
+      "actual": "SENT|true",
+      "pass": true
+    }
+  ]
+}

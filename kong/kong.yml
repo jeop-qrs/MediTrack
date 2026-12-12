@@ -1,0 +1,37 @@
+_format_version: "3.0"
+_transform: true
+
+consumers:
+  - username: meditrack-poc-consumer
+    jwt_secrets:
+      - key: meditrack-poc-issuer
+        algorithm: HS256
+        secret: meditrack-poc-super-secret-jwt-key-2026
+
+services:
+  - name: patient-service
+    url: http://patient-service:3001
+    routes:
+      - name: patient-routes
+        paths:
+          - /api/v1/patients
+        strip_path: false
+    plugins:
+      - name: jwt
+        config:
+          claims_to_verify:
+            - exp
+
+  - name: appointment-service
+    url: http://appointment-service:3002
+    routes:
+      - name: appointment-routes
+        paths:
+          - /api/v1/appointments
+          - /api/v1/slots
+        strip_path: false
+    plugins:
+      - name: jwt
+        config:
+          claims_to_verify:
+            - exp

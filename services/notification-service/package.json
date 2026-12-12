@@ -1,0 +1,9 @@
+{
+  "name": "notification-service",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "amqplib": "^0.10.4",
+    "pg": "^8.13.1"
+  }
+}

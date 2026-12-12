@@ -1,0 +1,65 @@
+{
+  "batchId": "2d2fe5ef-d869-4c81-9285-cbd7e8be2a07",
+  "sourceFile": "legacy-patients.csv",
+  "mappingVersion": "v1.0.0",
+  "executedAt": "2026-12-12T13:56:01.064Z",
+  "counts": {
+    "total": 4,
+    "accepted": 2,
+    "manualReview": 1,
+    "rejected": 1
+  },
+  "reconciliationItems": [
+    {
+      "itemId": "aa4cb091-fed0-4db0-a96d-714fb52db0ea",
+      "legacyId": "LEG-1001",
+      "patientId": "3db09785-ee2c-5914-83e7-a462c6f9852f",
+      "outcome": "ACCEPTED",
+      "reason": "Mapped and loaded into canonical Patient schema with provenance",
+      "rawPayload": {
+        "legacy_id": "LEG-1001",
+        "full_name": "Juan Dela Cruz",
+        "date_of_birth": "1985-04-12",
+        "contact": "+639171234567"
+      }
+    },
+    {
+      "itemId": "e502e6c8-a3dd-4f12-a4be-836918c9a11f",
+      "legacyId": "LEG-1002",
+      "patientId": "4a953058-94eb-5566-9aa5-8acff4d7f694",
+      "outcome": "ACCEPTED",
+      "reason": "Mapped and loaded into canonical Patient schema with provenance",
+      "rawPayload": {
+        "legacy_id": "LEG-1002",
+        "full_name": "Maria Clara Santos",
+        "date_of_birth": "1992-09-23",
+        "contact": "+639189876543"
+      }
+    },
+    {
+      "itemId": "e75935ec-037f-4d97-8977-3e19c52084d6",
+      "legacyId": "LEG-1003",
+      "candidatePatientId": "3db09785-ee2c-5914-83e7-a462c6f9852f",
+      "outcome": "MANUAL_REVIEW",
+      "reason": "Matching normalized name and date_of_birth; human review required (BR-01)",
+      "rawPayload": {
+        "legacy_id": "LEG-1003",
+        "full_name": "Juan Dela Cruz",
+        "date_of_birth": "1985-04-12",
+        "contact": "+639170000000"
+      }
+    },
+    {
+      "itemId": "8d63424a-cf78-4fce-979f-1f5b573e97f0",
+      "legacyId": "LEG-1004",
+      "outcome": "REJECTED",
+      "reason": "Invalid date_of_birth format or calendar date: not-a-valid-date",
+      "rawPayload": {
+        "legacy_id": "LEG-1004",
+        "full_name": "Pedro Penduko",
+        "date_of_birth": "not-a-valid-date",
+        "contact": "+639171112222"
+      }
+    }
+  ]
+}
